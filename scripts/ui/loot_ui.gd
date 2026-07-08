@@ -132,7 +132,7 @@ func _add_item_row(item: Dictionary) -> void:
 
 func _on_take_item(row: Control) -> void:
 	var item: Dictionary = row.get_meta("item")
-	_character.inventory.add_item(item.get("name", "Item"), item.get("quantity", 1))
+	_character.inventory.add_item(item.get("name", "Item"), item.get("quantity", 1), item.get("value", 0))
 	# queue_free() is deferred, so check the count before removal.
 	if _list_container.get_child_count() <= 1:
 		_empty_label.visible = true
@@ -142,7 +142,7 @@ func _on_take_item(row: Control) -> void:
 func _on_take_all() -> void:
 	for row in _list_container.get_children():
 		var item: Dictionary = row.get_meta("item")
-		_character.inventory.add_item(item.get("name", "Item"), item.get("quantity", 1))
+		_character.inventory.add_item(item.get("name", "Item"), item.get("quantity", 1), item.get("value", 0))
 		row.queue_free()
 	_empty_label.visible = true
 	_take_all_button.visible = false

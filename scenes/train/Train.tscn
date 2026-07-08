@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://btrainscene1"]
 
 [ext_resource type="Script" uid="uid://dlrre7ausds4a" path="res://scripts/train/train.gd" id="1_train"]
+[ext_resource type="PackedScene" uid="uid://btraincarscn1" path="res://scenes/train/TrainCar.tscn" id="2_train"]
 
 [sub_resource type="Gradient" id="Gradient_1"]
 offsets = PackedFloat32Array(0, 0.08, 0.35, 1)
@@ -39,3 +40,5 @@ rotation = 0.08
 color = Color(0.886, 0.816, 0.600, 1)
 energy = 2.0
 texture_scale = 2.0
+
+[node name="Car" parent="." instance=ExtResource("2_train")]

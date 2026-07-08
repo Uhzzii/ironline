@@ -50,7 +50,7 @@ func _load_chunk(coord: Vector2i) -> void:
 			continue
 		if _locations != null and _locations.is_blocked(pos):
 			continue
-		objects.append(_create_object(pos, rng))
+		_create_object(pos, rng, objects)
 	_loaded_chunks[coord] = objects
 
 func _unload_chunk(coord: Vector2i) -> void:
@@ -58,9 +58,13 @@ func _unload_chunk(coord: Vector2i) -> void:
 		obj.queue_free()
 	_loaded_chunks.erase(coord)
 
-func _create_object(pos: Vector2, rng: RandomNumberGenerator) -> Polygon2D:
+# Appends whatever nodes this spot spawns to `objects` (1 for a plain tree
+# or bush, 2 for a rock — visual + its Interactable) rather than returning a
+# single node, since a rock needs both tracked for chunk unload cleanup.
+func _create_object(pos: Vector2, rng: RandomNumberGenerator, objects: Array) -> void:
 	var obj := Polygon2D.new()
 	obj.z_index = -1
+	var is_rock := false
 	match rng.randi() % 3:
 		0:  # tree — Deep Pine
 			obj.polygon = PackedVector2Array([Vector2(0, -22), Vector2(14, 8), Vector2(-14, 8)])
@@ -68,9 +72,23 @@ func _create_object(pos: Vector2, rng: RandomNumberGenerator) -> Polygon2D:
 		1:  # rock — Iron
 			obj.polygon = PackedVector2Array([Vector2(0, -11), Vector2(11, -3), Vector2(9, 10), Vector2(-9, 10), Vector2(-11, -3)])
 			obj.color = Color(0.267, 0.294, 0.325)
+			is_rock = true
 		2:  # bush — Moss
 			obj.polygon = PackedVector2Array([Vector2(0, -9), Vector2(9, 1), Vector2(6, 9), Vector2(-6, 9), Vector2(-9, 1)])
 			obj.color = Color(0.271, 0.329, 0.220)
 	obj.position = pos
 	_world.add_child(obj)
-	return obj
+	objects.append(obj)
+
+	# Breakable, same Interactable/LootTable pattern location_manager.gd uses
+	# for POI structures — walk up, press Enter, roll from LootTable's
+	# "rock" pool. Not gated behind a pickaxe yet (nothing to gate with,
+	# there's no tool/equip system), so this works bare-handed for now.
+	if is_rock:
+		var interactable := Interactable.new()
+		interactable.poi_type = "rock"
+		interactable.display_name = "Rock"
+		interactable.verb = "break"
+		interactable.position = pos
+		_world.add_child(interactable)
+		objects.append(interactable)

@@ -15,6 +15,7 @@ var _rail = null
 @onready var _train_light: PointLight2D = $TrainLight
 @onready var _headlight_left: PointLight2D = $HeadlightLeft
 @onready var _headlight_right: PointLight2D = $HeadlightRight
+@onready var _car: TrainCar = $Car
 
 func setup(rail: Node) -> void:
 	_rail = rail
@@ -30,6 +31,14 @@ func set_player_controlled(value: bool) -> void:
 
 func stop() -> void:
 	speed = 0.0
+
+# Duck-typed the same way Character.take_damage() is — whatever hits the
+# train while it's occupied doesn't need to know a "car" exists underneath.
+func take_damage(amount: int) -> void:
+	_car.take_damage(amount)
+
+func is_disabled() -> bool:
+	return _car.is_destroyed()
 
 func _process(delta: float) -> void:
 	_apply_throttle(delta)
@@ -50,7 +59,7 @@ func _process(delta: float) -> void:
 	_train_light.global_rotation = 0.0
 
 func _apply_throttle(delta: float) -> void:
-	if not player_controlled:
+	if not player_controlled or is_disabled():
 		speed = move_toward(speed, 0.0, FRICTION * delta)
 		return
 	if Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W):

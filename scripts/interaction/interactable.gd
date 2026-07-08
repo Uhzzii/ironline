@@ -9,6 +9,10 @@ const INTERACT_RADIUS := 70.0
 
 var poi_type: String = ""
 var display_name: String = "Container"
+## Action word shown in the prompt ("Enter: <verb> <display_name>") — most
+## containers are "search"ed, but this reads oddly for something like a
+## rock, which is "break"-ed instead.
+var verb: String = "search"
 var looted: bool = false
 
 func _ready() -> void:
@@ -20,7 +24,7 @@ func can_interact() -> bool:
 func get_prompt() -> String:
 	if looted:
 		return ""
-	return "Enter: search %s" % display_name
+	return "Enter: %s %s" % [verb, display_name]
 
 # Marks the container looted and rolls its contents. Loot is drawn here,
 # not at world-gen time, so the world stays stateless.

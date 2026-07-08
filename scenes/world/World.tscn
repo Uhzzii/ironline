@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://bworldscene1"]
+[gd_scene load_steps=12 format=3 uid="uid://bworldscene1"]
 
 [ext_resource type="PackedScene" uid="uid://btrainscene1" path="res://scenes/train/Train.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="2_world"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="8_world"]
 [ext_resource type="Script" path="res://scripts/ui/loot_ui.gd" id="9_world"]
 [ext_resource type="Script" path="res://scripts/ui/hotbar_ui.gd" id="10_world"]
+[ext_resource type="Script" path="res://scripts/enemy/enemy_spawner.gd" id="11_world"]
 
 [node name="World" type="Node2D"]
 script = ExtResource("2_world")
@@ -31,6 +32,9 @@ script = ExtResource("6_world")
 
 [node name="LocationManager" type="Node" parent="."]
 script = ExtResource("7_world")
+
+[node name="EnemySpawner" type="Node" parent="."]
+script = ExtResource("11_world")
 
 [node name="RailGenerator" parent="." instance=ExtResource("3_world")]
 
@@ -89,3 +93,9 @@ offset_left = 10.0
 offset_top = 10.0
 offset_right = 400.0
 offset_bottom = 35.0
+
+[node name="HealthLabel" type="Label" parent="HUD"]
+offset_left = 10.0
+offset_top = 45.0
+offset_right = 250.0
+offset_bottom = 70.0

@@ -1,0 +1,21 @@
+[gd_scene load_steps=2 format=3 uid="uid://bstationscn1"]
+
+[ext_resource type="Script" path="res://scripts/station/station.gd" id="1_station"]
+
+[node name="Station" type="Node2D"]
+script = ExtResource("1_station")
+
+[node name="Platform" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-120, -14, 120, -14, 120, 14, -120, 14)
+position = Vector2(0, 65)
+color = Color(0.267, 0.294, 0.325, 1)
+
+[node name="Building" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-28, -32, 28, -32, 28, 0, -28, 0)
+position = Vector2(0, 79)
+color = Color(0.314, 0.267, 0.200, 1)
+
+[node name="Roof" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-32, 0, 0, -16, 32, 0)
+position = Vector2(0, 47)
+color = Color(0.471, 0.275, 0.200, 1)

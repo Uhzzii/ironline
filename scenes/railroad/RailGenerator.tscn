@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3 uid="uid://brailgenscn1"]
+
+[ext_resource type="Script" path="res://scripts/railroad/rail_generator.gd" id="1_rail"]
+
+[node name="RailGenerator" type="Node2D"]
+script = ExtResource("1_rail")
+
+[node name="RailLine" type="Line2D" parent="."]
+width = 8.0
+default_color = Color(0.35, 0.25, 0.15, 1)

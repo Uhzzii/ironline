@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://btrainscene1"]
+
+[ext_resource type="Script" uid="uid://dlrre7ausds4a" path="res://scripts/train/train.gd" id="1_train"]
+
+[sub_resource type="Gradient" id="Gradient_1"]
+offsets = PackedFloat32Array(0, 0.08, 0.35, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_1"]
+gradient = SubResource("Gradient_1")
+width = 256
+height = 256
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+
+[node name="Train" type="Node2D" unique_id=1736866630]
+script = ExtResource("1_train")
+
+[node name="Visual" type="Polygon2D" parent="." unique_id=627343249]
+color = Color(0.125, 0.141, 0.157, 1)
+polygon = PackedVector2Array(-32, -16, 32, -16, 32, 16, -32, 16)
+
+[node name="TrainLight" type="PointLight2D" parent="." unique_id=1512435801]
+color = Color(0.886, 0.816, 0.600, 1)
+energy = 2.5
+texture = SubResource("GradientTexture2D_1")
+texture_scale = 7.5

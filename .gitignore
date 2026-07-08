@@ -1,0 +1,15 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Godot-generated import artifacts
+*.translation
+export.cfg
+
+# System/OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

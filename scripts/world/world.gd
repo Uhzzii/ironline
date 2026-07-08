@@ -6,6 +6,9 @@ extends Node2D
 @onready var chunk_manager = $ChunkManager
 @onready var station_manager = $StationManager
 @onready var location_manager = $LocationManager
+@onready var loot_ui = $LootUI
+@onready var hotbar_ui = $HotbarUI
+@onready var pause_menu = $PauseMenu
 @onready var speed_label: Label = $HUD/SpeedLabel
 @onready var distance_label: Label = $HUD/DistanceLabel
 @onready var action_label: Label = $HUD/ActionLabel
@@ -13,10 +16,12 @@ extends Node2D
 
 func _ready() -> void:
 	train.setup(rail_generator)
-	character.setup(train)
+	character.setup(train, loot_ui)
 	chunk_manager.setup(self, character, rail_generator, location_manager)
 	station_manager.setup(self, rail_generator)
 	location_manager.setup(self, rail_generator)
+	hotbar_ui.setup(character.inventory)
+	pause_menu.setup(loot_ui)
 
 func _process(_delta: float) -> void:
 	rail_generator.update_for_train(train.progress)

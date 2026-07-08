@@ -2,6 +2,10 @@ extends CanvasLayer
 
 var _main_panel: VBoxContainer
 var _options_panel: VBoxContainer
+var _loot_ui = null
+
+func setup(loot_ui: Node) -> void:
+	_loot_ui = loot_ui
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -11,6 +15,9 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		# The loot panel handles its own Escape-to-close; don't also toggle pause.
+		if _loot_ui and _loot_ui.visible:
+			return
 		if visible:
 			close()
 		else:

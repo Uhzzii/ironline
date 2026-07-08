@@ -126,6 +126,13 @@ func _poly(parent: Node2D, pts: PackedVector2Array, color: Color, pos := Vector2
 	p.z_index = -1
 	parent.add_child(p)
 
+func _add_interactable(parent: Node2D, pos: Vector2, poi_type: String, display_name: String) -> void:
+	var interactable := Interactable.new()
+	interactable.poi_type = poi_type
+	interactable.display_name = display_name
+	interactable.position = pos
+	parent.add_child(interactable)
+
 # --- Location builders ---
 
 func _build_town(root: Node2D, rng: RandomNumberGenerator) -> void:
@@ -143,6 +150,7 @@ func _build_town(root: Node2D, rng: RandomNumberGenerator) -> void:
 		_rect(root, w, h, c, pos, rot)
 		_rect(root, w + 6, 10, Color(c.r * 0.60, c.g * 0.60, c.b * 0.60),
 			pos + Vector2(0, -h * 0.5 - 5).rotated(rot), rot)
+		_add_interactable(root, pos, "town", "Building")
 
 func _build_graveyard(root: Node2D, rng: RandomNumberGenerator) -> void:
 	var fence := _COAL
@@ -161,6 +169,7 @@ func _build_graveyard(root: Node2D, rng: RandomNumberGenerator) -> void:
 		var tilt := rng.randf_range(-0.14, 0.14)
 		_rect(root, 5, 24, cross_color, pos, tilt)
 		_rect(root, 14, 5, cross_color, pos + Vector2(0, -7).rotated(tilt), tilt)
+		_add_interactable(root, pos, "graveyard", "Grave")
 
 func _build_gas_station(root: Node2D, rng: RandomNumberGenerator) -> void:
 	_rect(root, 65, 48, _IRON,     Vector2(45, 10))
@@ -169,6 +178,7 @@ func _build_gas_station(root: Node2D, rng: RandomNumberGenerator) -> void:
 	_rect(root, 11, 22, _GUNMETAL, Vector2(-18, 5))
 	_rect(root, 32, 11, _OLD_WOOD, Vector2(45, -29))
 	_rect(root, 140, 6, _COAL,     Vector2(-5, 30))
+	_add_interactable(root, Vector2(45, 10), "gas_station", "Gas Station")
 
 func _build_scrap_yard(root: Node2D, rng: RandomNumberGenerator) -> void:
 	_rect(root, 230, 5, _COAL, Vector2(0, -58))
@@ -191,3 +201,4 @@ func _build_scrap_yard(root: Node2D, rng: RandomNumberGenerator) -> void:
 			Vector2(pw * 0.35, -ph * 0.5),
 			Vector2(-pw * 0.4, -ph * 0.4)
 		]), rust, pos, rng.randf_range(-0.2, 0.2))
+		_add_interactable(root, pos, "scrap_yard", "Scrap Pile")

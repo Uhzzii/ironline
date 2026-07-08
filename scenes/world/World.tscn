@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3 uid="uid://bworldscene1"]
+[gd_scene load_steps=11 format=3 uid="uid://bworldscene1"]
 
 [ext_resource type="PackedScene" uid="uid://btrainscene1" path="res://scenes/train/Train.tscn" id="1_world"]
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="2_world"]
@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://scripts/station/station_manager.gd" id="6_world"]
 [ext_resource type="Script" path="res://scripts/world/location_manager.gd" id="7_world"]
 [ext_resource type="Script" path="res://scripts/ui/pause_menu.gd" id="8_world"]
+[ext_resource type="Script" path="res://scripts/ui/loot_ui.gd" id="9_world"]
+[ext_resource type="Script" path="res://scripts/ui/hotbar_ui.gd" id="10_world"]
 
 [node name="World" type="Node2D"]
 script = ExtResource("2_world")
@@ -38,8 +40,14 @@ position = Vector2(0, 0)
 [node name="Character" parent="." instance=ExtResource("4_world")]
 position = Vector2(0, 60)
 
+[node name="LootUI" type="CanvasLayer" parent="."]
+script = ExtResource("9_world")
+
 [node name="PauseMenu" type="CanvasLayer" parent="."]
 script = ExtResource("8_world")
+
+[node name="HotbarUI" type="CanvasLayer" parent="."]
+script = ExtResource("10_world")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 

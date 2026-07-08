@@ -20,11 +20,17 @@ scripts/
   world/chunk_manager.gd      ← infinite world streaming
   world/location_manager.gd   ← procedural POI locations
   train/train.gd
+  train/headlight_texture.gd  ← procedural cone-texture generator
   character/character.gd
   railroad/rail_generator.gd
   station/station_manager.gd  ← station streaming
   station/station.gd
+  interaction/interactable.gd ← lootable POI structure component
+  loot/loot_table.gd          ← per-POI-type loot pools (empty for now)
+  inventory/inventory.gd      ← player inventory (slot-based)
   ui/pause_menu.gd            ← pause screen (self-contained)
+  ui/loot_ui.gd                ← loot panel (self-contained)
+  ui/hotbar_ui.gd              ← hotbar display (self-contained)
 assets/
   sprites/                    ← empty, ready for art
   sounds/                     ← empty, ready for audio
@@ -66,9 +72,14 @@ Speed ranges from `-MAX_REVERSE_SPEED` (−150) to `MAX_SPEED` (500). S/Down bra
 A `player_controlled: bool` flag determines whether the train reads player input. When `false`, friction decelerates it to a stop. This lets the character board and unboard cleanly without input conflicts.
 
 **Light:**
-A `PointLight2D` child (`TrainLight`) emits a warm pool of light. Its `global_rotation` is forced to 0 every frame — without this, the light texture quad rotates with the train on curves and creates a visible spinning dark square artifact. The texture is a radial `GradientTexture2D` at `texture_scale = 7.5` (1920px diameter), sized to just cover the viewport diagonal at 1080p without a hard cutoff. The gradient fades to fully transparent at 35% of the radius so there is no light leak beyond the lit zone.
+A `PointLight2D` child (`TrainLight`) emits a warm ambient pool of light around the train. Its `global_rotation` is forced to 0 every frame — without this, the light texture quad rotates with the train on curves and creates a visible spinning dark square artifact. The texture is a radial `GradientTexture2D` at `texture_scale = 4.0` (1024px diameter), fading to fully transparent at 35% of the radius so there is no light leak beyond the lit zone. This pool was deliberately shrunk from an earlier `7.5` scale (1920px) — the headlight cones below now do the job of lighting the way ahead, so the ambient pool only needs to cover the train's immediate surroundings.
 
 Light tint is palette **Candle** (`#E2D099`, `Color(0.886, 0.816, 0.600)`). Saturated palette accent colours (e.g. Lantern Orange) must not be used as a `PointLight2D` tint — in ADD blend mode they suppress entire colour channels and wash all surface colours away. Candle is close enough to white that every surface colour reads correctly while still giving the scene a warm lantern glow.
+
+**Headlights (`scripts/train/headlight_texture.gd`):**
+Two more `PointLight2D` children, `HeadlightLeft`/`HeadlightRight`, project actual cone-shaped beams forward from the train's nose. Godot's `GradientTexture2D` only supports linear or radial fills — a radial fill on a non-square texture just produces a stretched oval, never a cone — so the cone is rasterized by hand into an `Image` at startup and both lights share the resulting `ImageTexture` (they're identical, no reason to generate it twice).
+
+The texture's cone apex sits at its **horizontal center**, not its left edge. `PointLight2D` centers its texture on the node's position by default, so putting the apex at the node's position (texture center) means the cone opens purely into the transparent-padded right half of the texture — and the two headlight nodes sit right at the train's nose (`x = 40`) rather than floating out in front of it. Each column's cone half-width grows linearly with distance from the apex (`dx * half_angle`), and alpha fades both with distance-from-apex and proximity to the cone's edge, reaching fully transparent well inside the texture bounds so there's no visible hard edge as the lights rotate with the train (unlike `TrainLight`, these are *not* rotation-locked — they need to track the train's heading to keep pointing forward). The two lights are mounted with a slight outward splay (`rotation = ±0.08`) so they read as a pair of headlamps rather than one merged beam.
 
 **Why Node2D, not CharacterBody2D:**
 Since the train follows a mathematically defined path, not physics simulation, there's no value in using CharacterBody2D. Position is set directly. If collision detection is needed later, an Area2D child can be added.
@@ -177,6 +188,62 @@ Exposes `is_blocked(world_pos: Vector2) -> bool` for the chunk manager to call. 
 
 ---
 
+### POI Interactions (`scripts/interaction/interactable.gd`)
+
+**What it does:**
+An `Interactable` component attached to lootable POI structures — every town building, graveyard grave, the gas station, and every scrap pile — via a `_add_interactable()` helper in `location_manager.gd`. Each instance tracks its own `looted: bool` and its `poi_type` (matches a `LootTable` pool key: `"town"`, `"graveyard"`, `"gas_station"`, `"scrap_yard"`).
+
+**Discovery without coupling:**
+Each `Interactable` registers itself in the `"interactable"` group on `_ready()`. `character.gd` queries `get_tree().get_nodes_in_group("interactable")` to find the nearest un-looted one within range, rather than location_manager exposing its internal node list — the same "systems share query interfaces, not data" pattern as `is_blocked()` and `get_min_distance_to_rail()`.
+
+**Interaction flow:**
+On foot, pressing Enter/Space checks train-boarding first (takes priority when both are in range), then the nearest interactable within `INTERACT_RADIUS` (70px). `get_action_prompt()` shows "Enter: search Building" etc. via the interactable's own `get_prompt()`, blank once looted. `interact()` marks the container looted and rolls its contents from `LootTable` — loot is drawn at open-time, not at world-gen time, so the world stays stateless.
+
+---
+
+### Loot Table (`scripts/loot/loot_table.gd`)
+
+**What it does:**
+`LootTable.roll(poi_type: String) -> Array` is a static function returning the items found in a container of the given type. `POOLS` is a `const Dictionary` keyed by POI type, currently **all empty arrays** — the structure is in place but no items have been designed yet, so every container returns nothing.
+
+**Why static, not a manager node:**
+No state, no dependency on world/rail — it's a pure lookup, so it's a plain `static func` on a `RefCounted` class rather than another node wired through `setup()`.
+
+---
+
+### Loot UI (`scripts/ui/loot_ui.gd`)
+
+**What it does:**
+A self-contained `CanvasLayer`, built the same code-only way as `pause_menu.gd`. `open(interactable, character)` sets the title to the interactable's `display_name`, populates a scrollable list from `interactable.interact()`, and shows the panel.
+
+**Why it doesn't pause the game:**
+Unlike the pause menu, looting doesn't call `get_tree().paused = true`. The player can keep walking while the panel is open — that's what makes the "walked away" auto-close work at all (`_process` checks distance to the interactable every frame and calls `close()` past `WALK_AWAY_DISTANCE`, 140px).
+
+**Escape key handoff:**
+Both `loot_ui.gd` and `pause_menu.gd` listen for `ui_cancel`. Rather than relying on scene-tree node order to decide who handles Escape first (fragile), `pause_menu.gd` takes an explicit `_loot_ui` reference via `setup()` and no-ops if `_loot_ui.visible` is true, letting the loot panel's own `_input` close itself and consume the event.
+
+**Take / Take All:**
+Each item row stores its `{name, quantity}` dict as node metadata (`row.set_meta("item", item)`). Pressing Take calls `character.inventory.add_item(...)` and frees the row; Take All does the same for every row. The Take All button is hidden whenever the container has no items (and re-hidden once the last item is individually taken) — an empty box only shows "Nothing here." and a Close button.
+
+---
+
+### Inventory (`scripts/inventory/inventory.gd`)
+
+**What it does:**
+An 8-slot, stack-based inventory (`Inventory.slots: Array`, each entry either `null` or `{"name": String, "quantity": int}`). `add_item()` merges into a matching stack if one exists, otherwise fills the next empty slot, and fails silently if the inventory is full. Emits a `changed` signal on any mutation.
+
+**Ownership:**
+Owned directly by `character.gd` (`var inventory := Inventory.new()`) rather than living in the scene tree — it's pure data with no need for `_process` or node parenting, so `Character.tscn` didn't need any changes. `character.gd` gained a `class_name Character` so other scripts (`loot_ui.gd`) can type against it directly instead of using a loose `Node2D` reference.
+
+---
+
+### Hotbar UI (`scripts/ui/hotbar_ui.gd`)
+
+**What it does:**
+A `CanvasLayer` showing all 8 inventory slots along the bottom of the screen, built the same code-only way as the other UI panels. Subscribes to `inventory.changed` to stay in sync. Number keys 1–8 highlight a slot (Candle-coloured border vs. Iron for the rest) — there's no "use item" action wired up yet since no item has an effect defined.
+
+---
+
 ### World (`scripts/world/world.gd`, `scenes/world/World.tscn`)
 
 **What it does:**
@@ -240,25 +307,16 @@ All colours follow the **Train Survival – Horror Palette** (`color palette.png
 
 ## Planned Next Systems
 
-### POI Interactions
-Each building/structure in a POI location needs a proximity interaction trigger, consistent with how train boarding works:
-- Character walks within range of a building → `ActionLabel` shows a prompt (e.g. "F: Search building")
-- Player presses the interaction key → opens a **Loot UI** panel for that building
-- Each structure instance tracks whether it has already been looted (state cleared on despawn/respawn since POIs stream in and out)
-- The interaction system should live in `character.gd` or a new `scripts/interaction/interactable.gd` component attached to each building node
+### Loot Items
+`LootTable.POOLS` exists but every pool is still an empty array — no item has been designed yet. Needs:
+- Actual item entries per POI type (name, weight, min/max quantity)
+- A weighted random draw in `LootTable.roll()` to replace the current "always empty" stub
 
-### Loot UI
-A `CanvasLayer` panel (similar pattern to pause menu — built in script, self-contained) that:
-- Displays the contents of a container being searched
-- Shows item name, quantity, and type
-- Has a "Take All" button and per-item take buttons
-- Closes on Escape or when the player walks away
+### Hotbar "Use" Actions
+The hotbar can select a slot (number keys 1–8) but nothing happens on use — no item has an effect defined yet. Needs an item-effect dispatch once item types exist.
 
-### Loot Pool System
-Each POI type should have its own weighted loot table:
-- `scripts/loot/loot_table.gd` — defines item pools per location type (Abandoned Town, Graveyard, Gas Station, Scrap Yard)
-- Items drawn at the time the player opens a container, not at world generation time, so the world stays stateless
-- Quantities and item types are randomised from the pool using a seeded or live RNG
+### Item Definitions
+Nothing beyond `{name, quantity}` exists per item right now — no icons, no item-type enum, no stacking limits per type. Worth introducing a small `ItemDef` resource/dictionary once real items are designed, rather than continuing to pass around bare strings.
 
 ---
 

@@ -24,4 +24,18 @@ polygon = PackedVector2Array(-32, -16, 32, -16, 32, 16, -32, 16)
 color = Color(0.886, 0.816, 0.600, 1)
 energy = 2.5
 texture = SubResource("GradientTexture2D_1")
-texture_scale = 7.5
+texture_scale = 4.0
+
+[node name="HeadlightLeft" type="PointLight2D" parent="."]
+position = Vector2(40, -12)
+rotation = -0.08
+color = Color(0.886, 0.816, 0.600, 1)
+energy = 2.0
+texture_scale = 2.0
+
+[node name="HeadlightRight" type="PointLight2D" parent="."]
+position = Vector2(40, 12)
+rotation = 0.08
+color = Color(0.886, 0.816, 0.600, 1)
+energy = 2.0
+texture_scale = 2.0

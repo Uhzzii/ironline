@@ -13,9 +13,17 @@ var player_controlled := false
 var _rail = null
 
 @onready var _train_light: PointLight2D = $TrainLight
+@onready var _headlight_left: PointLight2D = $HeadlightLeft
+@onready var _headlight_right: PointLight2D = $HeadlightRight
 
 func setup(rail: Node) -> void:
 	_rail = rail
+
+func _ready() -> void:
+	# Shared by both headlights — identical cones, no reason to generate twice.
+	var cone := HeadlightTexture.generate(640, 320)
+	_headlight_left.texture = cone
+	_headlight_right.texture = cone
 
 func set_player_controlled(value: bool) -> void:
 	player_controlled = value

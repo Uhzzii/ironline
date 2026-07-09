@@ -41,6 +41,8 @@ scripts/
 assets/
   sprites/                    ← empty, ready for art
   sounds/                     ← empty, ready for audio
+documentation/
+  ItemList.md                 ← loot pool design reference (rarity, lore, future-system hooks)
 color palette.png             ← Train Survival – Horror Palette reference
 ```
 
@@ -228,7 +230,7 @@ On foot, pressing Enter/Space checks train-boarding first (takes priority when b
 ### Loot Table (`scripts/loot/loot_table.gd`)
 
 **What it does:**
-`LootTable.roll(poi_type: String) -> Array` is a static function returning the items found in a container of the given type. `POOLS` is a `const Dictionary` keyed by POI type; `"town"`/`"graveyard"`/`"gas_station"`/`"scrap_yard"` are still **empty arrays** (structure in place, no items designed yet), but `"rock"` now has real entries: Stone (common, low value), Coal (uncommon, mid value), Gold (rare, high value).
+`LootTable.roll(poi_type: String) -> Array` is a static function returning the items found in a container of the given type. `POOLS` is a `const Dictionary` keyed by POI type. `"rock"` has its own small pool: Stone (common, low value), Coal (uncommon, mid value), Gold (rare, high value). `"town"`, `"graveyard"`, `"gas_station"`, and `"scrap_yard"` are each built as `UNIVERSAL_POOL + <themed items>` — an 18-entry `UNIVERSAL_POOL` const (generic survival finds: currency, bandages, crafting scrap, trinkets) concatenated with 5 POI-specific items per type, rather than `"universal"` being its own `poi_type`. Full design rationale (rarity tiers, lore, which future systems each item hooks into — fuel gauge, `TrainCar` repair, weapon sharpening) lives in `documentation/ItemList.md`.
 
 **Pool entry shape:** each entry is a roll "recipe" — `{"name": String, "weight": int, "min": int, "max": int, "value": int}`. `value` is a flat per-item worth for a future trading/economy system; every entry sets it (0 if an item genuinely has none) rather than omitting it, so nothing silently lacks the field.
 
@@ -373,7 +375,7 @@ Health/status bars (train car, enemies) deliberately use hand-picked, more-satur
 ## Planned Next Systems
 
 ### Loot Items
-`"rock"` has real entries (Stone/Coal/Gold) and a working weighted roll now — `"town"`/`"graveyard"`/`"gas_station"`/`"scrap_yard"` are still empty arrays, needing the same treatment once those items are designed.
+All five `LootTable.POOLS` pools now have real entries — `"rock"` (Stone/Coal/Gold) plus `"town"`/`"graveyard"`/`"gas_station"`/`"scrap_yard"`, each an 18-item `UNIVERSAL_POOL` merged with 5 POI-specific items (see `documentation/ItemList.md`). Still open: no item-type enum/icons (see Item Definitions below), and several items (Cinder Distillate, Spark Cell, Welding Torch Head, Whetstone, etc.) are designed against systems — fuel, `TrainCar` repair, weapon sharpening — that don't exist yet, so they currently behave like any other inert inventory stack.
 
 ### Rock Breaking / Pickaxe Gate
 Rocks are breakable bare-handed right now — there's no tool/equip system yet, so nothing gates the interaction behind a future pickaxe item the way the concept implies it should. Once weapons/tools are equippable (see the `equipped_weapon_type` seam on `Character`), `Interactable`/`chunk_manager.gd` will need an actual requirement check. Also: broken rocks aren't remembered — chunk content regenerates identically from its seed every time a chunk reloads, so a mined rock reappears once you leave and come back. Solving that needs some form of persistent per-chunk state, which doesn't exist anywhere yet.
